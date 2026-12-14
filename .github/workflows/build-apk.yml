@@ -36,6 +36,22 @@ jobs:
             npx cap add android
           fi
 
+      - name: Ensure Android Internet permissions in AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "ERROR: $MANIFEST not found"
+            exit 1
+          fi
+          if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            sed -i 's|<application|    <uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST"; then
+            sed -i 's|<application|    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application|' "$MANIFEST"
+          fi
+          echo "Verified permissions in $MANIFEST:"
+          grep -n 'uses-permission' "$MANIFEST"
+
       - name: Sync web assets with Capacitor
         run: npx cap sync android
 

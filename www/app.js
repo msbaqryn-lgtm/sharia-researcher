@@ -111,6 +111,7 @@ const dom = {
   errorBox: document.getElementById("errorBox"),
   errorTitle: document.getElementById("errorTitle"),
   errorMessage: document.getElementById("errorMessage"),
+  errorDetails: document.getElementById("errorDetails"),
   errorRetryBtn: document.getElementById("errorRetryBtn"),
 
   loadingSection: document.getElementById("loadingSection"),
@@ -349,6 +350,46 @@ function normalizeResearchResult(raw) {
   };
 }
 
+function getNativeCapacitorHttp() {
+  const cap = typeof window !== "undefined" ? window.Capacitor : null;
+  if (!cap || typeof cap.isNativePlatform !== "function" || !cap.isNativePlatform()) {
+    return null;
+  }
+  const plugin = cap.Plugins && cap.Plugins.CapacitorHttp;
+  return plugin && typeof plugin.post === "function" ? plugin : null;
+}
+
+function buildHttpError(status, payload, rawText, transport) {
+  const apiMsg = payload?.error?.message || "";
+  const err = new Error(apiMsg || `HTTP_${status}`);
+  err.status = status;
+  err.transport = transport;
+  err.apiMessage = apiMsg;
+  if (rawText) {
+    err.rawBody = String(rawText).slice(0, 300);
+  }
+  return err;
+}
+
+function formatTechnicalError(err) {
+  const parts = [];
+  if (err?.transport) {
+    parts.push(`Transport: ${err.transport}`);
+  }
+  if (typeof err?.status === "number" && err.status > 0) {
+    parts.push(`Status: HTTP ${err.status}`);
+  }
+  const name = err?.name || "Error";
+  const msg = err?.message || "Unknown error";
+  parts.push(`${name}: ${msg}`);
+
+  const extra = (err?.apiMessage || err?.rawBody || "").trim();
+  if (extra && extra !== msg) {
+    parts.push(`Response: ${extra.slice(0, 280)}`);
+  }
+  return parts.join(" | ");
+}
+
 async function queryGeminiSharia(question) {
   if (state.activeAbortController) {
     state.activeAbortController.abort();
@@ -356,6 +397,11 @@ async function queryGeminiSharia(question) {
   const controller = new AbortController();
   state.activeAbortController = controller;
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  const requestHeaders = {
+    "Content-Type": "application/json",
+    Accept: "application/json"
+  };
 
   const requestBody = {
     system_instruction: {
@@ -379,28 +425,90 @@ async function queryGeminiSharia(question) {
   };
 
   try {
-    const response = await fetch(PROXY_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal
-    });
-
     let payload = null;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
+    let rawResponseText = "";
+    const nativeHttp = getNativeCapacitorHttp();
 
-    if (!response.ok) {
-      const apiMsg = payload?.error?.message || "";
-      const err = new Error(apiMsg || `HTTP_${response.status}`);
-      err.status = response.status;
-      err.apiMessage = apiMsg;
-      throw err;
+    if (nativeHttp) {
+      let nativeRes;
+      try {
+        nativeRes = await nativeHttp.post({
+          url: PROXY_ENDPOINT,
+          headers: requestHeaders,
+          data: requestBody,
+          connectTimeout: REQUEST_TIMEOUT_MS,
+          readTimeout: REQUEST_TIMEOUT_MS
+        });
+      } catch (nativeErr) {
+        if (nativeErr && typeof nativeErr === "object") {
+          nativeErr.transport = "CapacitorHttp";
+        }
+        throw nativeErr;
+      }
+
+      const status = Number(nativeRes?.status || 0);
+      const rawData = nativeRes?.data;
+      if (typeof rawData === "string") {
+        rawResponseText = rawData;
+        try {
+          payload = JSON.parse(rawData);
+        } catch {
+          payload = null;
+        }
+      } else if (rawData && typeof rawData === "object") {
+        payload = rawData;
+        try {
+          rawResponseText = JSON.stringify(rawData);
+        } catch {
+          rawResponseText = "";
+        }
+      }
+
+      if (status < 200 || status >= 300) {
+        throw buildHttpError(status, payload, rawResponseText, "CapacitorHttp");
+      }
+
+      if (!payload) {
+        const parseErr = new SyntaxError("Non-JSON response from proxy");
+        parseErr.transport = "CapacitorHttp";
+        parseErr.status = status;
+        parseErr.rawBody = rawResponseText.slice(0, 300);
+        throw parseErr;
+      }
+    } else {
+      let response;
+      try {
+        response = await fetch(PROXY_ENDPOINT, {
+          method: "POST",
+          headers: requestHeaders,
+          body: JSON.stringify(requestBody),
+          signal: controller.signal
+        });
+      } catch (fetchErr) {
+        if (fetchErr && typeof fetchErr === "object") {
+          fetchErr.transport = "fetch";
+        }
+        throw fetchErr;
+      }
+
+      rawResponseText = await response.text();
+      try {
+        payload = rawResponseText ? JSON.parse(rawResponseText) : null;
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        throw buildHttpError(response.status, payload, rawResponseText, "fetch");
+      }
+
+      if (!payload) {
+        const parseErr = new SyntaxError("Non-JSON response from proxy");
+        parseErr.transport = "fetch";
+        parseErr.status = response.status;
+        parseErr.rawBody = rawResponseText.slice(0, 300);
+        throw parseErr;
+      }
     }
 
     if (
@@ -425,6 +533,11 @@ async function queryGeminiSharia(question) {
 function showError(title, message, options = {}) {
   dom.errorTitle.textContent = title;
   dom.errorMessage.textContent = message;
+  const detailsText = typeof options.details === "string" ? options.details.trim() : "";
+  if (dom.errorDetails) {
+    dom.errorDetails.textContent = detailsText;
+    dom.errorDetails.classList.toggle("hidden", !detailsText);
+  }
   dom.errorRetryBtn.classList.toggle("hidden", options.showRetry === false);
   dom.errorBox.classList.remove("hidden");
 }
@@ -678,12 +791,13 @@ async function executeSearch(rawQuestion) {
     renderResult(question, result, entry.createdAt);
   } catch (err) {
     setLoading(false);
+    const techDetails = formatTechnicalError(err);
 
     if (err.name === "AbortError") {
       showError(
         "انتهت مهلة الاتصال",
         "استغرق الخادم وقتاً أطول من المعتاد. تأكد من استقرار الإنترنت ثم أعد المحاولة.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -692,7 +806,7 @@ async function executeSearch(rawQuestion) {
       showError(
         "تعذر قبول الطلب من الخادم الوسيط",
         "رفض الخادم الطلب حالياً أو تعذر التحقق من الاتصال بالخدمة. حاول إعادة المحاولة بعد قليل.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -701,7 +815,7 @@ async function executeSearch(rawQuestion) {
       showError(
         "تم تجاوز حد الطلبات المؤقت",
         "وصلت الخدمة إلى الحد المسموح به من الطلبات مؤقتاً. انتظر قليلاً ثم أعد المحاولة.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -710,7 +824,7 @@ async function executeSearch(rawQuestion) {
       showError(
         "عطل مؤقت في الخادم",
         "تواجه خدمة البحث ضغطاً أو خللاً مؤقتاً حالياً. يرجى المحاولة بعد قليل.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -719,7 +833,7 @@ async function executeSearch(rawQuestion) {
       showError(
         "تعذر إظهار الإجابة لهذا النص",
         "توقفت الاستجابة وفق سياسات الأمان أو عدم كفاية النص. حاول إعادة صياغة سؤالك بوضوح وعبارة علمية رصينة.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -728,7 +842,7 @@ async function executeSearch(rawQuestion) {
       showError(
         "تعذر قراءة صيغة الإجابة",
         "عاد الرد بصيغة غير مكتملة. أعد المحاولة للحصول على إجابة موثقة ومهيكلة.",
-        { showRetry: true }
+        { showRetry: true, details: techDetails }
       );
       return;
     }
@@ -736,7 +850,7 @@ async function executeSearch(rawQuestion) {
     showError(
       "انقطع الاتصال أو تعذر الوصول للخدمة",
       "تأكد من اتصالك بالإنترنت ثم أعد المحاولة.",
-      { showRetry: true }
+      { showRetry: true, details: techDetails }
     );
   }
 }
