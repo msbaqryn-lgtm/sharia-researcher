@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B4F3E" />
+  <meta name="description" content="الباحث الشرعي الموثق - أداة بحث دينية ذكية موثقة بالقرآن الكريم والصحيحين وأقوال الأئمة والفقهاء" />
+  <title>الباحث الشرعي الموثق</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- الشريط العلوي -->
+  <header class="app-header">
+    <div class="header-pattern" aria-hidden="true"></div>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+            <rect width="64" height="64" rx="16" fill="#063328" fill-opacity="0.65" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="1.5" />
+            <g transform="translate(32 32)" stroke="#E5CE8F" stroke-width="2" fill="none">
+              <rect x="-15" y="-15" width="30" height="30" rx="3" />
+              <rect x="-15" y="-15" width="30" height="30" rx="3" transform="rotate(45)" />
+            </g>
+            <path d="M20 34c5-2 9-1 12 2 3-3 7-4 12-2v12c-5-2-9-1-12 2-3-3-7-4-12-2V34z" fill="#D4AF37" />
+            <path d="M35 17a5 5 0 1 0 0 8 4 4 0 1 1 0-8z" fill="#F2D98D" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">الباحث الشرعي الموثق</h1>
+          <p class="brand-subtitle">القرآن الكريم • الصحيحان • الفقه المعتمد</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="أدوات التطبيق">
+        <button type="button" id="historyBtn" class="header-btn" aria-haspopup="dialog" aria-controls="historyModal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span>السجل</span>
+          <span id="historyCount" class="badge-count" aria-label="عدد المحفوظات">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- قسم البحث الرئيسي -->
+    <section class="search-section" aria-labelledby="searchHeroTitle">
+      <div class="search-hero-head">
+        <span class="pill-tag">بحث شرعي مُحكَم بالمصادر</span>
+        <h2 id="searchHeroTitle" class="hero-title">اسأل عن المسائل الفقهية والعقدية بالأدلة الموثقة</h2>
+        <p class="hero-desc">
+          تُعرض الإجابة منحصرة في القرآن الكريم مع التفسير، وصحيحي البخاري ومسلم، وأقوال الأئمة الأربعة وكتب الفقه المعتمدة.
+        </p>
+      </div>
+
+      <form id="searchForm" class="search-form" novalidate>
+        <label for="questionInput" class="sr-only">اكتب سؤالك الشرعي هنا</label>
+        <div class="search-input-wrap">
+          <textarea
+            id="questionInput"
+            class="search-textarea"
+            rows="2"
+            maxlength="600"
+            placeholder="مثال: ما حكم الجمع بين الصلاتين في السفر وما شروطه؟"
+            required
+          ></textarea>
+          <button
+            type="button"
+            id="clearInputBtn"
+            class="clear-input-btn hidden"
+            title="مسح السؤال"
+            aria-label="مسح نص السؤال"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="search-submit-row">
+          <span class="search-hint">اضغط Enter للإرسال أو Shift+Enter لسطر جديد</span>
+          <button type="submit" id="searchBtn" class="primary-btn">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>ابحث بالأدلة</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- 4 أمثلة جاهزة -->
+      <div class="examples-block">
+        <p class="examples-label">أسئلة شائعة للتجربة الفورية:</p>
+        <div class="examples-grid">
+          <button type="button" class="example-chip" data-question="ما حكم الجمع بين الصلاتين في السفر وما شروطه؟">
+            ما حكم الجمع بين الصلاتين في السفر وما شروطه؟
+          </button>
+          <button type="button" class="example-chip" data-question="ما حكم زكاة الذهب الملبوس للزينة عند الأئمة الأربعة؟">
+            ما حكم زكاة الذهب الملبوس للزينة عند الأئمة الأربعة؟
+          </button>
+          <button type="button" class="example-chip" data-question="ما معنى التوحيد وأقسامه وأدلته من الكتاب والسنة؟">
+            ما معنى التوحيد وأقسامه وأدلته من الكتاب والسنة؟
+          </button>
+          <button type="button" class="example-chip" data-question="ما شروط التوبة النصوح وهل تُقبل من جميع الذنوب؟">
+            ما شروط التوبة النصوح وهل تُقبل من جميع الذنوب؟
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- صندوق تنبيه الأخطاء -->
+    <section id="errorBox" class="error-banner hidden" role="alert" aria-live="assertive">
+      <div class="error-icon" aria-hidden="true">!</div>
+      <div class="error-body">
+        <h3 id="errorTitle" class="error-title">تعذر إتمام البحث</h3>
+        <p id="errorMessage" class="error-message"></p>
+        <div class="error-actions">
+          <button type="button" id="errorRetryBtn" class="btn-solid-sm">إعادة المحاولة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- مؤشر التحميل -->
+    <section id="loadingSection" class="loading-section hidden" aria-live="polite" aria-busy="true">
+      <div class="loading-card">
+        <div class="spinner-emblem" aria-hidden="true">
+          <div class="spinner-ring"></div>
+          <div class="spinner-core"></div>
+        </div>
+        <p id="loadingText" class="loading-text">جارٍ البحث والتوثيق من المصادر الشرعية المعتمدة...</p>
+        <p class="loading-subtext">يتم التحقق من الآيات القرآنية وأحاديث الصحيحين وأقوال الفقهاء</p>
+      </div>
+      <div class="skeleton-grid" aria-hidden="true">
+        <div class="skeleton-box"></div>
+        <div class="skeleton-box"></div>
+        <div class="skeleton-box"></div>
+      </div>
+    </section>
+
+    <!-- نتائج البحث -->
+    <section id="resultsSection" class="results-section hidden" aria-live="polite">
+      <div class="result-header-card">
+        <div class="result-question-meta">
+          <span class="meta-pill">السؤال البحثي</span>
+          <span id="resultMeta" class="result-timestamp"></span>
+        </div>
+        <h2 id="resultQuestion" class="result-question-title"></h2>
+        <div id="generalNoteBox" class="general-note-box hidden"></div>
+      </div>
+
+      <!-- البطاقات الثلاث المنفصلة -->
+      <div class="cards-stack">
+        <!-- البطاقة 1: القرآن الكريم -->
+        <article id="quranCard" class="source-card card-quran">
+          <header class="source-card-header">
+            <div class="source-icon icon-quran" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 5c4-2 8-1 10 2 2-3 6-4 10-2v14c-4-2-8-1-10 2-2-3-6-4-10-2V5z" />
+                <line x1="12" y1="7" x2="12" y2="21" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="source-card-title">الدليل من القرآن الكريم</h3>
+              <p class="source-card-sub">الآيات الكريمة مع اسم السورة ورقم الآية والتفسير المعتمد</p>
+            </div>
+          </header>
+          <div id="quranContent" class="source-card-body"></div>
+        </article>
+
+        <!-- البطاقة 2: الصحيحان -->
+        <article id="hadithCard" class="source-card card-hadith">
+          <header class="source-card-header">
+            <div class="source-icon icon-hadith" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.3 7.2 17.9l.9-5.4L4.2 8.7l5.4-.8L12 3z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="source-card-title">الدليل من الصحيحين (البخاري ومسلم)</h3>
+              <p class="source-card-sub">نص الحديث الشريف والراوي والمصدر ورقم الحديث</p>
+            </div>
+          </header>
+          <div id="hadithContent" class="source-card-body"></div>
+        </article>
+
+        <!-- البطاقة 3: أقوال الأئمة والفقهاء -->
+        <article id="fiqhCard" class="source-card card-fiqh">
+          <header class="source-card-header">
+            <div class="source-icon icon-fiqh" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="source-card-title">أقوال الأئمة والفقهاء</h3>
+              <p class="source-card-sub">الحكم الفقهي وأقوال المذاهب الأربعة مع اسم الكتاب والباب</p>
+            </div>
+          </header>
+          <div id="fiqhContent" class="source-card-body"></div>
+        </article>
+      </div>
+
+      <!-- أزرار التفاعل أسفل كل إجابة -->
+      <div class="result-actions-bar">
+        <button type="button" id="copyResultBtn" class="action-btn action-copy">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span>نسخ الإجابة مع المصادر</span>
+        </button>
+
+        <button type="button" id="whatsappShareBtn" class="action-btn action-whatsapp">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>مشاركة عبر واتساب</span>
+        </button>
+      </div>
+
+      <!-- الإشعار الثابت والمميز أسفل كل نتيجة -->
+      <aside class="disclaimer-banner" aria-label="تنبيه شرعي">
+        <span class="disclaimer-icon" aria-hidden="true">&#9432;</span>
+        <p class="disclaimer-text">
+          تنبيه: هذه أداة بحثية مساعدة للوصول إلى النصوص الشرعية ومصادرها، ولا تغني عن سؤال أهل العلم في المسائل الخاصة والنوازل.
+        </p>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>الباحث الشرعي الموثق &bull; بحث مقيد بالقرآن الكريم والصحيحين وكتب الفقه المعتمدة</p>
+    </div>
+  </footer>
+
+  <!-- نافذة سجل المحفوظات (آخر 20 سؤالاً) -->
+  <div id="historyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="historyModalTitle" class="modal-title">سجل المحفوظات</h2>
+          <p class="modal-subtitle">يحتفظ التطبيق بآخر 20 سؤالاً وإجابة محلياً على جهازك</p>
+        </div>
+        <button type="button" id="closeHistoryBtn" class="modal-close-btn" aria-label="إغلاق السجل">&times;</button>
+      </div>
+
+      <div class="modal-body history-modal-body">
+        <div id="historyList" class="history-list"></div>
+      </div>
+
+      <div class="modal-footer history-modal-footer">
+        <button type="button" id="clearHistoryBtn" class="danger-outline-btn">مسح كامل السجل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار منبثق (Toast) -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

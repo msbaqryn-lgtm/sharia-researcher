@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="emeraldBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F6B54" />
+      <stop offset="55%" stop-color="#0B4F3E" />
+      <stop offset="100%" stop-color="#063328" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D98D" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#A67C21" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#emeraldBg)" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="url(#goldGrad)" stroke-width="4" stroke-opacity="0.38" />
+  <!-- Eight-pointed Islamic star frame -->
+  <g transform="translate(256 256)" fill="none" stroke="url(#goldGrad)" stroke-width="7" stroke-linejoin="round" opacity="0.9">
+    <rect x="-126" y="-126" width="252" height="252" rx="14" />
+    <rect x="-126" y="-126" width="252" height="252" rx="14" transform="rotate(45)" />
+  </g>
+  <!-- Open book emblem -->
+  <g transform="translate(256 278)">
+    <path d="M-92,-46 C-54,-62 -20,-54 0,-34 C20,-54 54,-62 92,-46 L92,52 C54,36 20,44 0,62 C-20,44 -54,36 -92,52 Z" fill="url(#goldGrad)" />
+    <path d="M-82,-34 C-48,-46 -18,-38 -3,-22 L-3,48 C-18,32 -48,26 -82,38 Z" fill="#083D30" opacity="0.88" />
+    <path d="M82,-34 C48,-46 18,-38 3,-22 L3,48 C18,32 48,26 82,38 Z" fill="#083D30" opacity="0.88" />
+    <line x1="-64" y1="-12" x2="-20" y2="-6" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" />
+    <line x1="-64" y1="8" x2="-20" y2="14" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" />
+    <line x1="64" y1="-12" x2="20" y2="-6" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" />
+    <line x1="64" y1="8" x2="20" y2="14" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" />
+  </g>
+  <!-- Crescent & star above the book -->
+  <g transform="translate(256 174)">
+    <path d="M16,-24 A28,28 0 1,0 16,24 A22,22 0 1,1 16,-24 Z" fill="url(#goldGrad)" />
+    <circle cx="14" cy="0" r="5" fill="url(#goldGrad)" />
+  </g>
+</svg>
