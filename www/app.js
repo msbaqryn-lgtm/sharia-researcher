@@ -98,13 +98,20 @@ const state = {
   currentResult: null,
   isLoading: false,
   activeAbortController: null,
-  toastTimer: null
+  toastTimer: null,
+  isListening: false,
+  voiceMode: null,
+  webRecognition: null,
+  voiceStopRequested: false
 };
 
 const dom = {
   searchForm: document.getElementById("searchForm"),
   questionInput: document.getElementById("questionInput"),
   clearInputBtn: document.getElementById("clearInputBtn"),
+  voiceBtn: document.getElementById("voiceBtn"),
+  voiceStatus: document.getElementById("voiceStatus"),
+  voiceStatusText: document.getElementById("voiceStatusText"),
   searchBtn: document.getElementById("searchBtn"),
   exampleChips: document.querySelectorAll(".example-chip"),
 
@@ -761,8 +768,287 @@ function shareOnWhatsApp() {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/* ================= Voice Input (Native Capacitor + Web Speech Fallback) ================= */
+function getNativeSpeechRecognition() {
+  const cap = typeof window !== "undefined" ? window.Capacitor : null;
+  if (!cap || typeof cap.isNativePlatform !== "function" || !cap.isNativePlatform()) {
+    return null;
+  }
+  const plugin = cap.Plugins && cap.Plugins.SpeechRecognition;
+  return plugin && typeof plugin.start === "function" ? plugin : null;
+}
+
+function setVoiceUiState(listening, statusMessage) {
+  state.isListening = listening;
+  if (dom.voiceBtn) {
+    dom.voiceBtn.classList.toggle("listening", listening);
+    dom.voiceBtn.setAttribute("aria-pressed", listening ? "true" : "false");
+    dom.voiceBtn.setAttribute("title", listening ? "إيقاف الاستماع" : "السؤال بالصوت");
+    dom.voiceBtn.setAttribute("aria-label", listening ? "إيقاف الاستماع الصوتي" : "السؤال بالصوت");
+  }
+  if (dom.voiceStatus) {
+    dom.voiceStatus.classList.toggle("hidden", !listening);
+  }
+  if (dom.voiceStatusText && statusMessage) {
+    dom.voiceStatusText.textContent = statusMessage;
+  }
+}
+
+function applyVoiceTranscript(transcript) {
+  const cleaned = String(transcript || "").trim();
+  if (!cleaned) return false;
+  dom.questionInput.value = cleaned;
+  dom.clearInputBtn.classList.remove("hidden");
+  dom.questionInput.focus();
+  showToast("تم تحويل الصوت إلى نص؛ يمكنك مراجعته أو الضغط على «ابحث بالأدلة».");
+  return true;
+}
+
+async function stopVoiceInput() {
+  if (!state.isListening) return;
+  state.voiceStopRequested = true;
+
+  if (state.voiceMode === "native") {
+    const plugin = getNativeSpeechRecognition();
+    try {
+      if (plugin && typeof plugin.stop === "function") {
+        await plugin.stop();
+      }
+    } catch {
+      // ignore stop errors
+    }
+    return;
+  }
+
+  if (state.voiceMode === "web" && state.webRecognition) {
+    try {
+      state.webRecognition.stop();
+    } catch {
+      // ignore stop errors
+    }
+  }
+}
+
+async function startNativeVoiceInput(plugin) {
+  try {
+    if (typeof plugin.available === "function") {
+      const avail = await plugin.available();
+      if (avail && avail.available === false) {
+        showError(
+          "التعرف الصوتي غير متوفر",
+          "خدمة التعرف على الصوت غير مفعّلة على هذا الهاتف. تأكد من تفعيل تطبيق Google أو خدمات الصوت في إعدادات أندرويد.",
+          { showRetry: false }
+        );
+        return;
+      }
+    }
+
+    if (typeof plugin.checkPermissions === "function" && typeof plugin.requestPermissions === "function") {
+      let perm = await plugin.checkPermissions();
+      if (perm?.speechRecognition !== "granted") {
+        perm = await plugin.requestPermissions();
+      }
+      if (perm?.speechRecognition !== "granted") {
+        showError(
+          "صلاحية الميكروفون مرفوضة",
+          "يرجى السماح للتطبيق باستخدام الميكروفون من إعدادات الهاتف لتفعيل ميزة السؤال بالصوت.",
+          { showRetry: false }
+        );
+        return;
+      }
+    }
+
+    state.voiceMode = "native";
+    state.voiceStopRequested = false;
+    setVoiceUiState(true, "جارٍ الاستماع باللغة العربية... تحدث بسؤالك الشرعي الآن (اضغط مجدداً للإيقاف)");
+
+    const res = await plugin.start({
+      language: "ar-SA",
+      maxResults: 3,
+      prompt: "تحدث بسؤالك الشرعي...",
+      partialResults: false,
+      popup: false
+    });
+
+    const transcript = res && Array.isArray(res.matches) ? res.matches[0] : "";
+    if (!applyVoiceTranscript(transcript) && !state.voiceStopRequested) {
+      showToast("لم يُلتقط كلام واضح، حاول التحدث مجدداً بالقرب من الميكروفون.");
+    }
+  } catch (err) {
+    if (state.voiceStopRequested) return;
+
+    const msg = String(err?.message || "").toLowerCase();
+    if (msg.includes("permission") || msg.includes("denied")) {
+      showError(
+        "صلاحية الميكروفون مرفوضة",
+        "يرجى السماح للتطبيق باستخدام الميكروفون من إعدادات أندرويد لتفعيل الإدخال الصوتي.",
+        { showRetry: false }
+      );
+      return;
+    }
+
+    if (msg.includes("no match") || msg.includes("not recognized") || msg.includes("timeout")) {
+      showToast("لم يُلتقط كلام واضح، حاول التحدث مجدداً بوضوح.");
+      return;
+    }
+
+    if (err && typeof err === "object") {
+      err.transport = "SpeechRecognition";
+    }
+    showError(
+      "تعذر تشغيل الإدخال الصوتي",
+      "تأكد من تفعيل خدمة الصوت على الهاتف ومنح صلاحية الميكروفون ثم حاول مجدداً.",
+      { showRetry: false, details: formatTechnicalError(err) }
+    );
+  } finally {
+    state.voiceMode = null;
+    state.voiceStopRequested = false;
+    setVoiceUiState(false);
+  }
+}
+
+function startWebVoiceInput() {
+  const SpeechRecognitionCtor =
+    typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  if (!SpeechRecognitionCtor) {
+    showError(
+      "التعرف الصوتي غير مدعوم",
+      "هذا المتصفح لا يدعم ميزة تحويل الصوت إلى نص. استخدم متصفح Chrome أو Edge أو تطبيق الأندرويد، أو اكتب سؤالك مباشرة.",
+      { showRetry: false }
+    );
+    return;
+  }
+
+  let recognition;
+  try {
+    recognition = new SpeechRecognitionCtor();
+  } catch (err) {
+    showError(
+      "تعذر تهيئة التعرف الصوتي",
+      "لم يتمكن المتصفح من تشغيل واجهة الميكروفون. يمكنك كتابة سؤالك يدوياً.",
+      { showRetry: false, details: formatTechnicalError(err) }
+    );
+    return;
+  }
+
+  recognition.lang = "ar-SA";
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let finalTranscript = "";
+  let latestInterim = "";
+  let hadError = false;
+
+  state.voiceMode = "web";
+  state.webRecognition = recognition;
+  state.voiceStopRequested = false;
+  setVoiceUiState(true, "جارٍ الاستماع باللغة العربية... تحدث بسؤالك الشرعي الآن");
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const textPart = event.results[i][0]?.transcript || "";
+      if (event.results[i].isFinal) {
+        finalTranscript += ` ${textPart}`;
+      } else {
+        interim += ` ${textPart}`;
+      }
+    }
+    latestInterim = interim.trim();
+    const preview = `${finalTranscript.trim()} ${latestInterim}`.trim();
+    if (preview && dom.voiceStatusText) {
+      dom.voiceStatusText.textContent = `تم التقاط: «${preview}»`;
+    }
+  };
+
+  recognition.onerror = (event) => {
+    hadError = true;
+    const code = String(event?.error || "");
+    if (code === "aborted" && state.voiceStopRequested) {
+      return;
+    }
+    if (code === "not-allowed" || code === "service-not-allowed") {
+      showError(
+        "صلاحية الميكروفون مرفوضة",
+        "يرجى السماح للمتصفح باستخدام الميكروفون من إعدادات الموقع ثم المحاولة مجدداً.",
+        { showRetry: false }
+      );
+      return;
+    }
+    if (code === "no-speech") {
+      showToast("لم يُلتقط صوت؛ تأكد من التحدث بالقرب من الميكروفون.");
+      return;
+    }
+    if (code === "audio-capture") {
+      showError(
+        "تعذر الوصول إلى الميكروفون",
+        "لم يتم العثور على ميكروفون متاح أو أنه قيد الاستخدام من تطبيق آخر.",
+        { showRetry: false }
+      );
+      return;
+    }
+    if (code === "network") {
+      showError(
+        "تعذر التعرف الصوتي بسبب الشبكة",
+        "يتطلب التعرف الصوتي عبر المتصفح اتصالاً مستقراً بالإنترنت.",
+        { showRetry: false }
+      );
+      return;
+    }
+    showToast("تعذر إتمام الإدخال الصوتي، حاول مجدداً أو اكتب السؤال.");
+  };
+
+  recognition.onend = () => {
+    const combined = `${finalTranscript.trim()} ${latestInterim}`.trim();
+    state.voiceMode = null;
+    state.webRecognition = null;
+    const wasStopped = state.voiceStopRequested;
+    state.voiceStopRequested = false;
+    setVoiceUiState(false);
+
+    if (combined) {
+      applyVoiceTranscript(combined);
+    } else if (!hadError && !wasStopped) {
+      showToast("لم يُلتقط كلام واضح، حاول مجدداً.");
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch (err) {
+    state.voiceMode = null;
+    state.webRecognition = null;
+    setVoiceUiState(false);
+    showError(
+      "تعذر بدء التسجيل الصوتي",
+      "أعد المحاولة بعد قليل أو اكتب سؤالك في المربع مباشرة.",
+      { showRetry: false, details: formatTechnicalError(err) }
+    );
+  }
+}
+
+async function toggleVoiceInput() {
+  if (state.isListening) {
+    await stopVoiceInput();
+    return;
+  }
+
+  hideError();
+  const nativePlugin = getNativeSpeechRecognition();
+  if (nativePlugin) {
+    await startNativeVoiceInput(nativePlugin);
+  } else {
+    startWebVoiceInput();
+  }
+}
+
 /* ================= Search Flow ================= */
 async function executeSearch(rawQuestion) {
+  if (state.isListening) {
+    await stopVoiceInput();
+  }
   const question = (rawQuestion || "").trim();
   if (!question) {
     showError("يرجى كتابة سؤال أولاً", "اكتب مسألتك الشرعية في مربع البحث أو اختر أحد الأمثلة الجاهزة.", {
@@ -878,6 +1164,10 @@ function bindEvents() {
     dom.clearInputBtn.classList.add("hidden");
     dom.questionInput.focus();
   });
+
+  if (dom.voiceBtn) {
+    dom.voiceBtn.addEventListener("click", toggleVoiceInput);
+  }
 
   dom.exampleChips.forEach((chip) => {
     chip.addEventListener("click", () => {

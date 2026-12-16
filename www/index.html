@@ -77,15 +77,36 @@
             placeholder="مثال: ما حكم الجمع بين الصلاتين في السفر وما شروطه؟"
             required
           ></textarea>
-          <button
-            type="button"
-            id="clearInputBtn"
-            class="clear-input-btn hidden"
-            title="مسح السؤال"
-            aria-label="مسح نص السؤال"
-          >
-            &times;
-          </button>
+          <div class="input-inline-actions">
+            <button
+              type="button"
+              id="clearInputBtn"
+              class="clear-input-btn hidden"
+              title="مسح السؤال"
+              aria-label="مسح نص السؤال"
+            >
+              &times;
+            </button>
+            <button
+              type="button"
+              id="voiceBtn"
+              class="voice-btn"
+              title="السؤال بالصوت"
+              aria-label="السؤال بالصوت"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="voiceStatus" class="voice-status hidden" role="status" aria-live="polite">
+          <span class="voice-pulse-dot" aria-hidden="true"></span>
+          <span id="voiceStatusText">جارٍ الاستماع باللغة العربية... تحدث بسؤالك الشرعي الآن</span>
         </div>
 
         <div class="search-submit-row">

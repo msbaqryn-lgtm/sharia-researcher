@@ -36,7 +36,7 @@ jobs:
             npx cap add android
           fi
 
-      - name: Ensure Android Internet permissions in AndroidManifest.xml
+      - name: Ensure Android permissions and Speech Recognition queries in AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ ! -f "$MANIFEST" ]; then
@@ -49,8 +49,17 @@ jobs:
           if ! grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST"; then
             sed -i 's|<application|    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application|' "$MANIFEST"
           fi
-          echo "Verified permissions in $MANIFEST:"
-          grep -n 'uses-permission' "$MANIFEST"
+          if ! grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST"; then
+            sed -i 's|<application|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q 'android.speech.RecognitionService' "$MANIFEST"; then
+            sed -i 's|</manifest>|    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n</manifest>|' "$MANIFEST"
+          fi
+          echo "Verified permissions and queries in $MANIFEST:"
+          grep -n -E 'uses-permission|RecognitionService' "$MANIFEST"
+
+      - name: Generate Android App Icons
+        run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "#0B4F3E" --iconBackgroundColorDark "#063328"
 
       - name: Sync web assets with Capacitor
         run: npx cap sync android

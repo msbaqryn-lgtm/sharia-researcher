@@ -1,18 +1,21 @@
 {
   "name": "sharia-researcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "الباحث الشرعي الموثق - تطبيق بحث شرعي موثق مربوط بـ Gemini API ومجهز لـ Android APK عبر Capacitor",
+  "description": "الباحث الشرعي الموثق - تطبيق بحث شرعي موثق مربوط بخادم وسيط ومجهز لـ Android APK عبر Capacitor",
   "scripts": {
     "cap:add": "cap add android",
     "cap:sync": "cap sync android",
+    "assets:android": "capacitor-assets generate --android --assetPath resources --iconBackgroundColor #0B4F3E --iconBackgroundColorDark #063328",
     "android:apk": "cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^6.0.0",
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^6.2.0"
   }
 }
